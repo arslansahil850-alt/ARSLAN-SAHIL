@@ -24,7 +24,7 @@ export default function ProjectsFilterBar() {
   const categoryDropdownRef = useRef(null);
   const categoryTriggerRef = useRef(null);
   const mobileSearchWrapRef = useRef(null);
-  const mobileSearchInputRef = useRef(null);
+  const searchInputRef = useRef(null);
   const mobileSearchToggleRef = useRef(null);
 
   const categoryMenuId = useId();
@@ -117,7 +117,7 @@ export default function ProjectsFilterBar() {
       const next = !prev;
       if (next) {
         requestAnimationFrame(() => {
-          mobileSearchInputRef.current?.focus();
+          searchInputRef.current?.focus();
         });
       }
       return next;
@@ -127,38 +127,92 @@ export default function ProjectsFilterBar() {
   return (
     <nav className="projects-filter-navbar" aria-label="Projects filter navigation">
       <div className="container projects-filter-navbar-inner">
-        <div className="projects-filter-desktop-wrap">
-          <div className="projects-filter-header">
-            <span className="eyebrow">FILTER BY CATEGORY</span>
-            <span className="mono-meta text-muted projects-filter-summary">
-              Showing {filteredProjects.length} of {projects.length} projects
-            </span>
+        <div className="projects-filter-bar-row">
+          <div className="projects-category-control" ref={categoryDropdownRef}>
+            <button
+              ref={categoryTriggerRef}
+              type="button"
+              className={`projects-category-trigger ${isCategoryMenuOpen ? "is-open" : ""}`}
+              aria-expanded={isCategoryMenuOpen}
+              aria-controls={categoryMenuId}
+              aria-label={`Categories, selected ${activeCategory?.label || "All Projects"}`}
+              onClick={() => {
+                setIsMobileSearchOpen(false);
+                setIsCategoryMenuOpen((prev) => !prev);
+              }}
+            >
+              <span className="projects-category-trigger-label">
+                <SlidersHorizontal size={15} aria-hidden="true" />
+                <span>Categories</span>
+              </span>
+              <span className="projects-category-trigger-meta">
+                {activeCategory && (
+                  <span className="projects-category-active-pill">
+                    {activeCategory.label} ({activeCategoryCount})
+                  </span>
+                )}
+                <ChevronDown
+                  size={15}
+                  className={`projects-category-chevron ${isCategoryMenuOpen ? "is-open" : ""}`}
+                  aria-hidden="true"
+                />
+              </span>
+            </button>
+
+            {isCategoryMenuOpen && (
+              <div
+                id={categoryMenuId}
+                className="projects-category-dropdown"
+                role="group"
+                aria-label="Filter projects by category"
+              >
+                {categories.map((cat) => {
+                  const isActive = selectedCategory === cat.id;
+                  const count = getCategoryCount(cat.id);
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      className={`projects-category-option ${isActive ? "active" : ""}`}
+                      aria-pressed={isActive}
+                      onClick={() => handleCategorySelect(cat.id)}
+                    >
+                      <span className="projects-category-option-label">
+                        <span>{cat.label}</span>
+                        {isActive && <Check size={14} aria-hidden="true" />}
+                      </span>
+                      <span className="filter-chip-count">{count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
+
+          <button
+            ref={mobileSearchToggleRef}
+            type="button"
+            className={`projects-mobile-search-toggle ${
+              isMobileSearchOpen || normalizedQuery.length > 0 ? "active" : ""
+            }`}
+            aria-expanded={isMobileSearchOpen}
+            aria-controls={mobileSearchId}
+            aria-label={isMobileSearchOpen ? "Close project search" : "Open project search"}
+            onClick={handleToggleMobileSearch}
+          >
+            {isMobileSearchOpen ? (
+              <X size={16} aria-hidden="true" />
+            ) : (
+              <Search size={16} aria-hidden="true" />
+            )}
+            <span className="projects-mobile-search-toggle-text">Search</span>
+          </button>
 
           <div
-            className="filter-bar projects-category-desktop"
-            role="group"
-            aria-label="Filter projects by category"
+            id={mobileSearchId}
+            className={`projects-search-panel ${isMobileSearchOpen ? "is-mobile-open" : ""}`}
+            ref={mobileSearchWrapRef}
           >
-            {categories.map((cat) => {
-              const isActive = selectedCategory === cat.id;
-              const count = getCategoryCount(cat.id);
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  className={`filter-chip ${isActive ? "active" : ""}`}
-                  aria-pressed={isActive}
-                  onClick={() => handleCategorySelect(cat.id)}
-                >
-                  <span>{cat.label}</span>
-                  <span className="filter-chip-count">{count}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="projects-search-row">
             <div className="projects-search-field">
               <Search
                 size={17}
@@ -166,6 +220,7 @@ export default function ProjectsFilterBar() {
                 aria-hidden="true"
               />
               <input
+                ref={searchInputRef}
                 type="search"
                 className="projects-search-input"
                 value={searchQuery}
@@ -185,143 +240,28 @@ export default function ProjectsFilterBar() {
               )}
             </div>
           </div>
+
+          <span className="mono-meta text-muted projects-filter-summary">
+            Showing {filteredProjects.length} of {projects.length} projects
+          </span>
         </div>
 
-        <div className="projects-filter-mobile-wrap">
-          <div className="projects-mobile-bar">
-            <div className="projects-category-mobile" ref={categoryDropdownRef}>
+        {(hasActiveFilter || isMobileSearchOpen) && (
+          <div className="projects-mobile-status">
+            <span className="mono-meta text-muted">
+              Showing {filteredProjects.length} of {projects.length} projects
+            </span>
+            {normalizedQuery.length > 0 && !isMobileSearchOpen && (
               <button
-                ref={categoryTriggerRef}
                 type="button"
-                className={`projects-category-trigger ${isCategoryMenuOpen ? "is-open" : ""}`}
-                aria-expanded={isCategoryMenuOpen}
-                aria-controls={categoryMenuId}
-                aria-label={`Categories, selected ${activeCategory?.label || "All Projects"}`}
-                onClick={() => {
-                  setIsMobileSearchOpen(false);
-                  setIsCategoryMenuOpen((prev) => !prev);
-                }}
+                className="projects-mobile-clear-inline"
+                onClick={() => setSearchQuery("")}
               >
-                <span className="projects-category-trigger-label">
-                  <SlidersHorizontal size={15} aria-hidden="true" />
-                  <span>Categories</span>
-                </span>
-                <span className="projects-category-trigger-meta">
-                  {activeCategory && (
-                    <span className="projects-category-active-pill">
-                      {activeCategory.label} ({activeCategoryCount})
-                    </span>
-                  )}
-                  <ChevronDown
-                    size={15}
-                    className={`projects-category-chevron ${isCategoryMenuOpen ? "is-open" : ""}`}
-                    aria-hidden="true"
-                  />
-                </span>
+                Clear &ldquo;{searchQuery.trim()}&rdquo;
               </button>
-
-              {isCategoryMenuOpen && (
-                <div
-                  id={categoryMenuId}
-                  className="projects-category-dropdown"
-                  role="group"
-                  aria-label="Filter projects by category"
-                >
-                  {categories.map((cat) => {
-                    const isActive = selectedCategory === cat.id;
-                    const count = getCategoryCount(cat.id);
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        className={`projects-category-option ${isActive ? "active" : ""}`}
-                        aria-pressed={isActive}
-                        onClick={() => handleCategorySelect(cat.id)}
-                      >
-                        <span className="projects-category-option-label">
-                          <span>{cat.label}</span>
-                          {isActive && <Check size={14} aria-hidden="true" />}
-                        </span>
-                        <span className="filter-chip-count">{count}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            <button
-              ref={mobileSearchToggleRef}
-              type="button"
-              className={`projects-mobile-search-toggle ${
-                isMobileSearchOpen || normalizedQuery.length > 0 ? "active" : ""
-              }`}
-              aria-expanded={isMobileSearchOpen}
-              aria-controls={mobileSearchId}
-              aria-label={isMobileSearchOpen ? "Close project search" : "Open project search"}
-              onClick={handleToggleMobileSearch}
-            >
-              {isMobileSearchOpen ? (
-                <X size={16} aria-hidden="true" />
-              ) : (
-                <Search size={16} aria-hidden="true" />
-              )}
-              <span className="projects-mobile-search-toggle-text">Search</span>
-            </button>
+            )}
           </div>
-
-          {isMobileSearchOpen && (
-            <div
-              id={mobileSearchId}
-              className="projects-mobile-search-panel"
-              ref={mobileSearchWrapRef}
-            >
-              <div className="projects-search-field">
-                <Search
-                  size={17}
-                  className="projects-search-icon"
-                  aria-hidden="true"
-                />
-                <input
-                  ref={mobileSearchInputRef}
-                  type="search"
-                  className="projects-search-input"
-                  value={searchQuery}
-                  onChange={(event) => setSearchQuery(event.target.value)}
-                  placeholder="Search projects by name, description, or technology..."
-                  aria-label="Search projects by name, description, or technology"
-                />
-                {searchQuery.length > 0 && (
-                  <button
-                    type="button"
-                    className="projects-search-clear"
-                    onClick={() => setSearchQuery("")}
-                    aria-label="Clear search"
-                  >
-                    <X size={15} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-
-          {(hasActiveFilter || isMobileSearchOpen) && (
-            <div className="projects-mobile-status">
-              <span className="mono-meta text-muted">
-                Showing {filteredProjects.length} of {projects.length} projects
-              </span>
-              {normalizedQuery.length > 0 && !isMobileSearchOpen && (
-                <button
-                  type="button"
-                  className="projects-mobile-clear-inline"
-                  onClick={() => setSearchQuery("")}
-                >
-                  Clear &ldquo;{searchQuery.trim()}&rdquo;
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+        )}
       </div>
     </nav>
   );
