@@ -29,7 +29,7 @@ function resolveBaseUrl() {
 }
 
 const seoConfig = {
-  title: "ARSLAN SAHIL | Personal Portfolio",
+  title: "ARSLAN SAHIL",
 
   description:
     "Welcome to the personal portfolio of ARSLAN SAHIL. Explore projects, skills, personal journey, interests, and goals.",
