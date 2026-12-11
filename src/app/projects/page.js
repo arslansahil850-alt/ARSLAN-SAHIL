@@ -4,6 +4,8 @@ import PageHeader from "@/components/layout/PageHeader";
 import CtaBanner from "@/components/ui/CtaBanner";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ProjectsExplorer from "@/components/projects/ProjectsExplorer";
+import ProjectsFilterBar from "@/components/projects/ProjectsFilterBar";
+import { ProjectsFilterProvider } from "@/components/projects/ProjectsFilterContext";
 import SpotlightProjectCard from "@/components/projects/SpotlightProjectCard";
 import ResourcesExplorer from "@/components/projects/ResourcesExplorer";
 import projects, {
@@ -46,7 +48,12 @@ export default function ProjectsPage() {
 
   return (
     <main>
-      <PageHeader
+      <ProjectsFilterProvider
+        projects={curatedProjects}
+        categories={projectCategories}
+      >
+        <ProjectsFilterBar />
+        <PageHeader
         eyebrow="PORTFOLIO & OPEN LEARNING // DIGITAL WORK"
         title="Projects &"
         highlight="Learning Journey"
@@ -113,10 +120,7 @@ export default function ProjectsPage() {
             accent="blue"
           />
 
-          <ProjectsExplorer
-            projects={curatedProjects}
-            categories={projectCategories}
-          />
+          <ProjectsExplorer />
         </div>
 
         <div className="stack-lg" id="backend-journey">
@@ -333,6 +337,7 @@ export default function ProjectsPage() {
           </Link>
         </CtaBanner>
       </section>
+      </ProjectsFilterProvider>
     </main>
   );
 }

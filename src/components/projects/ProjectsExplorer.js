@@ -1,20 +1,12 @@
 "use client";
 
-import { useState, useEffect, useRef, useId } from "react";
+import { useState } from "react";
 import ProjectVisualFrame from "@/components/ui/ProjectVisualFrame";
 import ProjectDetailsPanel from "@/components/projects/ProjectDetailsPanel";
 import SectionHeading from "@/components/ui/SectionHeading";
-import useClickOutside from "@/hooks/useClickOutside";
+import { useProjectsFilter } from "@/components/projects/ProjectsFilterContext";
 import { stripProtocol } from "@/lib/format";
-import {
-  ArrowUpRight,
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Search,
-  SlidersHorizontal,
-  X,
-} from "lucide-react";
+import { ArrowUpRight, ChevronDown, ChevronUp } from "lucide-react";
 
 const statusClassMap = {
   Completed: "status-badge status-completed",
@@ -23,37 +15,6 @@ const statusClassMap = {
   Unpublished: "status-badge status-unpublished",
   Planned: "status-badge status-planned",
 };
-
-function matchesCategory(project, categoryId) {
-  if (categoryId === "all") {
-    return true;
-  }
-  return Array.isArray(project.categories) && project.categories.includes(categoryId);
-}
-
-function matchesSearchQuery(project, normalizedQuery, categoryLabelMap) {
-  if (!normalizedQuery) {
-    return true;
-  }
-
-  const categoryTerms = (project.categories || []).flatMap((catId) => {
-    const label = categoryLabelMap.get(catId);
-    return label ? [catId, label] : [catId];
-  });
-
-  const searchableValues = [
-    project.name,
-    project.description,
-    ...(project.technologies || []),
-    ...categoryTerms,
-  ];
-
-  return searchableValues.some(
-    (value) =>
-      typeof value === "string" &&
-      value.toLowerCase().includes(normalizedQuery)
-  );
-}
 
 function ProjectCard({ project, index, isExpanded, onToggleDetails }) {
   const isInteractive = project.section === "interactive";
@@ -165,231 +126,27 @@ function ProjectCard({ project, index, isExpanded, onToggleDetails }) {
   );
 }
 
-export default function ProjectsExplorer({ projects, categories }) {
-  const [selectedCategory, setSelectedCategory] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
+export default function ProjectsExplorer() {
   const [expandedId, setExpandedId] = useState(null);
-  const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState(false);
-  const categoryDropdownRef = useRef(null);
-  const categoryTriggerRef = useRef(null);
-  const categoryMenuId = useId();
-
-  useClickOutside({
-    enabled: isCategoryMenuOpen,
-    refs: [categoryDropdownRef],
-    onOutside: () => setIsCategoryMenuOpen(false),
-    onEscape: () => {
-      setIsCategoryMenuOpen(false);
-      categoryTriggerRef.current?.focus();
-    },
-  });
-
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-      return;
-    }
-
-    const mediaQuery = window.matchMedia("(min-width: 721px)");
-    function handleViewportChange(event) {
-      if (event.matches) {
-        setIsCategoryMenuOpen(false);
-      }
-    }
-
-    if (typeof mediaQuery.addEventListener === "function") {
-      mediaQuery.addEventListener("change", handleViewportChange);
-      return () => mediaQuery.removeEventListener("change", handleViewportChange);
-    }
-
-    mediaQuery.addListener(handleViewportChange);
-    return () => mediaQuery.removeListener(handleViewportChange);
-  }, []);
-
-  useEffect(() => {
-    const header = document.querySelector(".site-header");
-    if (!header) {
-      return;
-    }
-
-    function updateHeaderHeight() {
-      const height = Math.ceil(header.getBoundingClientRect().height);
-      if (height > 0) {
-        document.documentElement.style.setProperty(
-          "--navbar-height",
-          `${height}px`
-        );
-      }
-    }
-
-    updateHeaderHeight();
-
-    if (typeof ResizeObserver === "undefined") {
-      return;
-    }
-
-    const observer = new ResizeObserver(updateHeaderHeight);
-    observer.observe(header);
-    return () => observer.disconnect();
-  }, []);
-
-  const categoryLabelMap = new Map(
-    categories.map((cat) => [cat.id, cat.label])
-  );
-  const normalizedQuery = searchQuery.trim().toLowerCase();
-  const isDefaultView = selectedCategory === "all" && !normalizedQuery;
-
-  const getCategoryCount = (categoryId) =>
-    projects.filter((project) => matchesCategory(project, categoryId)).length;
-
-  const filteredProjects = projects.filter(
-    (project) =>
-      matchesCategory(project, selectedCategory) &&
-      matchesSearchQuery(project, normalizedQuery, categoryLabelMap)
-  );
-
-  const frontendProjects = filteredProjects.filter(
-    (project) => project.section !== "interactive"
-  );
-  const interactiveProjects = filteredProjects.filter(
-    (project) => project.section === "interactive"
-  );
-
-  const activeCategory =
-    categories.find((cat) => cat.id === selectedCategory) || categories[0];
-  const activeCategoryCount = activeCategory
-    ? getCategoryCount(activeCategory.id)
-    : projects.length;
+  const {
+    selectedCategory,
+    setSelectedCategory,
+    searchQuery,
+    setSearchQuery,
+    normalizedQuery,
+    isDefaultView,
+    categoryLabelMap,
+    filteredProjects,
+    frontendProjects,
+    interactiveProjects,
+  } = useProjectsFilter();
 
   function toggleDetails(projectId) {
     setExpandedId((prev) => (prev === projectId ? null : projectId));
   }
 
-  function handleCategorySelect(categoryId) {
-    setSelectedCategory(categoryId);
-    setIsCategoryMenuOpen(false);
-  }
-
   return (
     <div className="stack-xl">
-      <div className="projects-filter-sticky">
-        <div className="stack-xs">
-          <div className="projects-filter-header">
-            <span className="eyebrow">FILTER BY CATEGORY</span>
-            <span className="mono-meta text-muted projects-filter-summary">
-              Showing {filteredProjects.length} of {projects.length} projects
-            </span>
-          </div>
-
-          <div
-            className="filter-bar projects-category-desktop"
-            role="group"
-            aria-label="Filter projects by category"
-          >
-            {categories.map((cat) => {
-              const isActive = selectedCategory === cat.id;
-              const count = getCategoryCount(cat.id);
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  className={`filter-chip ${isActive ? "active" : ""}`}
-                  aria-pressed={isActive}
-                  onClick={() => handleCategorySelect(cat.id)}
-                >
-                  <span>{cat.label}</span>
-                  <span className="filter-chip-count">{count}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="projects-category-mobile" ref={categoryDropdownRef}>
-            <button
-              ref={categoryTriggerRef}
-              type="button"
-              className={`projects-category-trigger ${isCategoryMenuOpen ? "is-open" : ""}`}
-              aria-expanded={isCategoryMenuOpen}
-              aria-controls={categoryMenuId}
-              aria-label={`Categories, selected ${activeCategory?.label || "All Projects"}`}
-              onClick={() => setIsCategoryMenuOpen((prev) => !prev)}
-            >
-              <span className="projects-category-trigger-label">
-                <SlidersHorizontal size={16} aria-hidden="true" />
-                <span>Categories</span>
-              </span>
-              <span className="projects-category-trigger-meta">
-                {activeCategory && (
-                  <span className="projects-category-active-pill">
-                    {activeCategory.label} ({activeCategoryCount})
-                  </span>
-                )}
-                <ChevronDown
-                  size={16}
-                  className={`projects-category-chevron ${isCategoryMenuOpen ? "is-open" : ""}`}
-                  aria-hidden="true"
-                />
-              </span>
-            </button>
-
-            {isCategoryMenuOpen && (
-              <div
-                id={categoryMenuId}
-                className="projects-category-dropdown"
-                role="group"
-                aria-label="Filter projects by category"
-              >
-                {categories.map((cat) => {
-                  const isActive = selectedCategory === cat.id;
-                  const count = getCategoryCount(cat.id);
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      className={`projects-category-option ${isActive ? "active" : ""}`}
-                      aria-pressed={isActive}
-                      onClick={() => handleCategorySelect(cat.id)}
-                    >
-                      <span className="projects-category-option-label">
-                        <span>{cat.label}</span>
-                        {isActive && <Check size={14} aria-hidden="true" />}
-                      </span>
-                      <span className="filter-chip-count">{count}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="projects-search-row">
-          <div className="projects-search-field">
-            <Search
-              size={17}
-              className="projects-search-icon"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              className="projects-search-input"
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Search projects by name or technology..."
-              aria-label="Search projects by name or technology"
-            />
-            {searchQuery.length > 0 && (
-              <button
-                type="button"
-                className="projects-search-clear"
-                onClick={() => setSearchQuery("")}
-                aria-label="Clear search"
-              >
-                <X size={15} aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
 
       {filteredProjects.length === 0 ? (
         <div className="honest-note-box">
