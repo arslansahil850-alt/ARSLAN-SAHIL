@@ -735,6 +735,7 @@ span {
   max-width: 100%;
   object-fit: contain;
   flex-shrink: 0;
+  filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.16));
 }
 
 .brand-logo--navbar {

@@ -9,5 +9,19 @@ export default function manifest() {
     background_color: "#080810",
     theme_color: "#080810",
     orientation: "portrait",
+    icons: [
+      {
+        src: "/icon.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "/images/logo.webp",
+        sizes: "308x284",
+        type: "image/webp",
+        purpose: "any",
+      },
+    ],
   };
 }

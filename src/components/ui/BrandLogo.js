@@ -31,8 +31,8 @@ export default function BrandLogo({
         src="/images/logo.webp"
         alt={withName ? "" : `${siteConfig.profile.brand} Logo`}
         aria-hidden={withName ? true : undefined}
-        width={88}
-        height={78}
+        width={308}
+        height={284}
         unoptimized
         priority={priority}
         className={combinedClassName}
