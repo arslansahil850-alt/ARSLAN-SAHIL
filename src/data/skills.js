@@ -334,4 +334,36 @@ export const stackPipelineNodes = [
   },
 ];
 
+export const skillVideoPlaylists = {
+  html5: [
+    "/videos/html/html-1.mp4",
+    "/videos/html/html-2.mp4",
+    "/videos/html/html-3.mp4",
+    "/videos/html/html-4.mp4",
+    "/videos/html/html-5.mp4",
+    "/videos/html/html-6.mp4",
+    "/videos/html/html-7.mp4",
+    "/videos/html/html-8.mp4",
+    "/videos/html/html.mp4",
+  ],
+  css3: [
+    "/videos/css/css-1.mp4",
+    "/videos/css/css-2.mp4",
+  ],
+  javascript: [
+    "/videos/js/js-1.mp4",
+    "/videos/js/js-2.mp4",
+    "/videos/js/js-3.mp4",
+  ],
+  reactjs: [
+    "/videos/react/react-1.mp4",
+    "/videos/react/react-2.mp4",
+    "/videos/react/react-3.mp4",
+  ],
+  nodejs: [
+    "/videos/node/node-1.mp4",
+    "/videos/node/node-2.mp4",
+  ],
+};
+
 export default skills;
